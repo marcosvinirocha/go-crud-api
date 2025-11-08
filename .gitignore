@@ -1,0 +1,48 @@
+# Go build and test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.tmp
+*.zip
+
+# Go workspace
+bin/
+pkg/
+*.sum
+
+# Environment specific
+.env
+.env.local
+.env.*.local
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+log/
+
+# Coverage
+coverage.out
+cover/
+
+# Binaries
+bin/
+build/
+dist/
+
+# Process files
+*.pid
+*.out
+
+# Tools
+tools/vendor/

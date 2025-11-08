@@ -1,18 +1,66 @@
-# API CRUD em Go com MongoDB
+# API CRUD em Go com MongoDB - Clean Architecture
 
-Api de CRUD desenvolvida em Go com MongoDB como banco de dados.
+API de CRUD desenvolvida em Go com MongoDB como banco de dados, seguindo os princípios da Clean Architecture para garantir baixo acoplamento, alta coesão e independência de frameworks, bancos de dados e interfaces externas.
 
 ## Descrição do Projeto
 
-Esta é uma API RESTful de CRUD (Create, Read, Update e Delete) desenvolvida em Go, utilizando MongoDB como banco de dados. A aplicação permite gerenciar tarefas com operações completas de CRUD e inclui documentação interativa via Swagger.
+Esta é uma API RESTful de CRUD (Create, Read, Update e Delete) desenvolvida em Go, utilizando MongoDB como banco de dados e seguindo os princípios da Clean Architecture. A aplicação permite gerenciar tarefas com operações completas de CRUD.
+
+A arquitetura limpa garante que a lógica de negócios esteja isolada de detalhes técnicos, permitindo fácil manutenção, testes e substituição de componentes sem impactar o núcleo da aplicação.
+
+## Princípios da Clean Architecture
+
+A Clean Architecture organiza o código em camadas com as seguintes características:
+
+- **Independência de frameworks**: A arquitetura não depende de frameworks de software, permitindo que eles sejam utilizados como ferramentas, não como partes essenciais.
+- **Testabilidade**: A lógica de negócios pode ser testada sem interfaces de usuário, frameworks ou bancos de dados.
+- **Independência de UI**: A UI pode mudar sem alterar a lógica de negócios.
+- **Independência de Banco de Dados**: A lógica de negócios não está acoplada ao ORM ou banco de dados específico.
+- **Independência de qualquer agente externo**: A lógica de negócios não sabe nada sobre o mundo externo.
+
+## Camadas da Arquitetura
+
+### 1. Entities (Regras de Negócio)
+Localizado em `internal/entities/`
+- Contém entidades de negócios com objetos e regras de negócio que são independentes de qualquer framework externo.
+- Representa os objetos principais do negócio com comportamentos e regras de domínio.
+
+### 2. Use Cases (Regras de Negócio de Aplicação)
+Localizado em `internal/useCases/`
+- Contém a lógica de negócios específica da aplicação.
+- Orquestra o fluxo de dados entre as entidades e os componentes externos.
+- Implementa casos de uso específicos da aplicação.
+- Não depende de frameworks, UI ou bancos de dados.
+
+### 3. Interfaces (Adapters de Entrada)
+Localizado em `internal/interfaces/handlers/`
+- Contém adaptadores que convertem dados do mundo externo para o formato necessário aos Use Cases.
+- Recebe requisições externas (HTTP, CLI, etc.) e as converte para chamadas dos Use Cases.
+- Converte os resultados dos Use Cases para o formato esperado pelo mundo externo.
+
+### 4. Repositories (Adapters de Saída)
+Localizado em `internal/repositories/`
+- Define interfaces que representam os dados externos (normalmente persistência).
+- Implementa interfaces definidas na camada de Use Cases.
+- Converte dados entre o formato externo e as entidades.
+
+### 5. Infrastructure (Frameworks e Drivers)
+Localizado em `internal/infra/`
+- Contém implementações concretas de frameworks, drivers de banco de dados e serviços externos.
+- Implementa interfaces definidas nas camadas internas.
+
+### 6. Delivery (Apresentação)
+Localizado em `internal/delivery/`
+- Camada mais externa que lida com apresentação e configuração da aplicação.
+- Contém a inicialização do servidor e injeção de dependências.
 
 ## Tecnologias Utilizadas
 
 - **Go (Golang)** - Linguagem de programação
 - **MongoDB** - Banco de dados NoSQL
 - **Gin** - Framework web para Go
-- **Swaggo** - Geração de documentação Swagger
 - **go.mongodb.org/mongo-driver** - Driver do MongoDB para Go
+- **go.uber.org/dig** - Injeção de dependências
 
 ## Pré-requisitos
 
@@ -70,7 +118,7 @@ docker run -d -p 27017:27017 --name mongodb mongo:latest
 ### 4. Executar a aplicação
 
 ```bash
-go run main.go
+go run cmd/main.go
 ```
 
 A aplicação estará disponível em `http://localhost:8080`
@@ -130,29 +178,46 @@ A API fornece os seguintes endpoints para gerenciamento de tarefas:
 - **Parâmetros**:
   - `id` (path): ID da tarefa a ser excluída
 
-## Acessando a Documentação da API
 
-O projeto inclui documentação interativa da API gerada com Swagger. Após iniciar a aplicação, acesse:
-
-```
-http://localhost:8080/swagger/index.html
-```
-
-A documentação permite testar os endpoints da API diretamente do navegador.
 
 ## Estrutura do Projeto
 
 ```
-├── main.go              # Arquivo principal com as rotas e conexão com o banco
-├── models/
-│   └── task.go         # Define a estrutura da tarefa
-├── docs/
-│   ├── docs.go         # Documentação gerada automaticamente
-│   ├── swagger.json    # Documentação no formato JSON
-│   └── swagger.yaml    # Documentação no formato YAML
-├── go.mod              # Arquivo com as dependências do projeto
-└── go.sum              # Arquivo com os checksums das dependências
+├── cmd/                    # Ponto de entrada da aplicação (main.go)
+├── internal/              # Código interno da aplicação
+│   ├── entities/          # Entidades de domínio (entities layer)
+│   │   └── task.go        # Definição da entidade Task
+│   ├── useCases/          # Lógica de negócios (use cases layer)
+│   │   └── task_usecase.go # Implementação dos casos de uso
+│   ├── repositories/      # Interface de persistência (repository layer)
+│   │   └── task_repository.go # Implementação do repositório
+│   ├── interfaces/        # Adaptadores de entrada (interface adapters layer)
+│   │   └── handlers/      # Handlers de requisições HTTP
+│   │       └── task_handler.go
+│   ├── infra/             # Infraestrutura externa (frameworks & drivers layer)
+│   │   └── mongodb.go     # Configuração do banco de dados
+│   └── delivery/          # Apresentação e inicialização (delivery layer)
+│       ├── web.app.go     # Inicialização do servidor web
+│       └── dependencies/  # Configuração de injeção de dependências
+│           └── dependencies.go
+├── go.mod                 # Arquivo com as dependências do projeto
+└── go.sum                 # Arquivo com os checksums das dependências
 ```
+
+## Fluxo de Dados e Injeção de Dependências
+
+A arquitetura utiliza injeção de dependências para desacoplar as camadas:
+
+1. **Delivery Layer** inicializa e configura o container de injeção de dependências
+2. **Dependencies Setup** registra os componentes na ordem inversa à dependência
+3. **Handlers** recebem os Use Cases injetados
+4. **Use Cases** recebem os Repositories injetados
+5. **Repositories** recebem a conexão com o banco de dados injetada
+
+As dependências fluem para dentro do círculo de regras de negócio, garantindo que:
+- As camadas internas não dependem das externas
+- A lógica de negócios permanece independente
+- A aplicação é facilmente testável
 
 ## Estrutura da Tarefa (Task)
 
@@ -162,8 +227,8 @@ A entidade Task contém os seguintes campos:
 - `title` (string): Título da tarefa
 - `description` (string): Descrição detalhada da tarefa
 - `completed` (boolean): Indica se a tarefa foi concluída
-- `due_date` (string): Data limite para conclusão no formato ISO 8601
-- `create_at` (string): Data de criação da tarefa no formato ISO 8601
+- `due_date` (time.Time): Data limite para conclusão
+- `create_at` (time.Time): Data de criação da tarefa
 
 ## Contribuição
 
